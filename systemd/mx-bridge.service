@@ -1,0 +1,15 @@
+[Unit]
+Description=MX Broadcast Bridge (Audio Transcode)
+After=mx-mediamtx.service
+Wants=mx-mediamtx.service
+
+[Service]
+StartLimitBurst=5
+StartLimitIntervalSec=60
+ExecStart=/bin/bash /opt/mx/src/bridge.sh
+Restart=always
+RestartSec=3
+User=__USER__
+
+[Install]
+WantedBy=multi-user.target

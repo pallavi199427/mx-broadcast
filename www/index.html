@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MX Sentinel - Broadcast Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="logo">
+            <span style="font-size:1.2rem; color: var(--accent-green);">📡</span> MX SENTINEL
+        </div>
+        <div class="pipeline">
+            INGEST <div class="dot active"></div>
+            <div class="line"></div>
+            HUB <div class="dot active"></div>
+            <div class="line"></div>
+            BRIDGE <div class="dot active"></div>
+            <div class="line"></div>
+            UPLINK <div class="dot" id="dot-uplink"></div>
+        </div>
+        <div class="time" id="clock">
+            ⚙️ &nbsp; --:--:--
+        </div>
+    </div>
+
+    <!-- CONTROL STRIP -->
+    <div class="control-strip">
+        <div class="duration" id="broadcast-duration">⏱ 00:00:00</div>
+
+        <div class="status-panel" id="status-panel">
+            <div id="status-indicator" class="indicator"></div>
+            <span id="status-text">BROADCAST: STOPPED</span>
+        </div>
+
+        <button id="main-btn" class="action-btn stop" disabled>INITIALIZING...</button>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="main-grid">
+
+        <!-- VIDEO COLUMN -->
+        <div class="video-col">
+            <!-- VIDEO 1: INPUT -->
+            <div class="video-card">
+                <div class="video-header">
+                    <span>INPUT - Low Latency Signal</span>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <button id="mute-btn" class="mute-btn" onclick="toggleMute()" title="Unmute">🔇</button>
+                        <span class="live-badge">LIVE</span>
+                    </div>
+                </div>
+                <div class="video-frame">
+                    <video id="video-input" autoplay muted playsinline></video>
+                    <div class="video-overlay" id="overlay-input">1920x1080 • --fps • --Mbps</div>
+                </div>
+            </div>
+
+            <!-- VIDEO 2: PUBLISHED -->
+            <div class="video-card">
+                <div class="video-header">
+                    <span id="pub-dest-name">PUBLISHED - ...</span>
+                    <span class="viewer-count" id="viewer-count">👁 -- viewers</span>
+                </div>
+                <div class="video-frame">
+                    <!-- This would be an HLS/DASH player or iframe in prod -->
+                    <div class="placeholder-msg" id="pub-placeholder">
+                        Start Broadcast to View Stream
+                    </div>
+                    <iframe id="playback-iframe" style="display:none; width:100%; height:100%; border:none;" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+                    <video id="video-pub" autoplay muted playsinline style="display:none"></video>
+                    <div class="video-overlay" id="overlay-pub" style="display:none">1920x1080 • 30fps • 4.0Mbps</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR -->
+        <div class="sidebar">
+
+            <!-- STREAM PROFILES -->
+            <div class="card">
+                <div class="card-title">STREAM PROFILES</div>
+                <div id="profile-cards-container" class="profile-cards">
+                    <!-- Populated by JS with profile cards -->
+                </div>
+            </div>
+
+            <!-- DESTINATIONS -->
+            <div class="card">
+                <div class="card-title">DESTINATION SELECT (LEGACY)</div>
+                <div class="dest-list" id="dest-list">
+                    <!-- Populated by JS (Single Selection Radio Logic) -->
+                </div>
+                <button class="add-btn" onclick="openDestinationModal()">+ Add Destination</button>
+            </div>
+
+            <!-- SYSTEM METRICS -->
+            <div class="card">
+                <div class="card-title">SYSTEM METRICS</div>
+                <div class="tabs" id="metric-tabs">
+                    <div class="tab active" data-metric="cpu">CPU</div>
+                    <div class="tab" data-metric="mem">MEM</div>
+                    <div class="tab" data-metric="temp">TEMP</div>
+                </div>
+                <div class="metric-vals">
+                    <div class="val"><span id="val-cpu">--%</span><label>CPU</label></div>
+                    <div class="val"><span id="val-mem">--%</span><label>MEM</label></div>
+                    <div class="val"><span id="val-temp">--°</span><label>TMP</label></div>
+                </div>
+                <div class="graph-placeholder" id="metric-graph">
+                    <!-- Chart.js or similar would go here -->
+                    <canvas id="chart-canvas" style="width:100%; height:100%"></canvas>
+                </div>
+            </div>
+
+            <!-- UPLINK STATUS -->
+            <div class="card">
+                <div class="card-title">UPLINK STATUS</div>
+                <div class="stat-grid">
+                    <div>Speed: <span id="stat-speed">--x</span></div>
+                    <div>RTT: <span id="stat-rtt">--ms</span></div>
+                    <div>Bitrate: <span id="stat-bitrate">--</span></div>
+                    <div>Drops: <span id="stat-drops">0</span></div>
+                </div>
+                <div class="stat-row-btm">
+                    Retries: <span id="stat-retries">0</span>
+                </div>
+            </div>
+
+            <!-- EVENT LOG -->
+            <div class="card" style="flex:1; min-height:80px; overflow:hidden;">
+                <div class="card-title">EVENT LOG</div>
+                <div class="log-lines" id="event-log">
+                    <!-- Logs go here -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <span class="integrity" id="integrity-badge">SYSTEM INTEGRITY: CHECKING...</span>
+    </div>
+
+    <!-- DESTINATION MODAL -->
+    <div class="modal-overlay" id="destination-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">Add Streaming Destination</div>
+                <button class="modal-close" onclick="closeDestinationModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <!-- Platform Templates -->
+                <div class="form-group">
+                    <label class="form-label">Select Platform</label>
+                    <div class="preset-templates">
+                        <div class="preset-card" onclick="selectPlatform('youtube')">
+                            <div class="preset-icon">📺</div>
+                            <div class="preset-name">YouTube</div>
+                            <div class="preset-desc">Live streaming</div>
+                        </div>
+                        <div class="preset-card disabled">
+                            <div class="preset-icon">🎮</div>
+                            <div class="preset-name">Twitch</div>
+                            <div class="preset-desc">Coming soon</div>
+                        </div>
+                        <div class="preset-card disabled">
+                            <div class="preset-icon">📘</div>
+                            <div class="preset-name">Facebook</div>
+                            <div class="preset-desc">Coming soon</div>
+                        </div>
+                        <div class="preset-card disabled">
+                            <div class="preset-icon">⚙️</div>
+                            <div class="preset-name">Custom</div>
+                            <div class="preset-desc">Coming soon</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Destination Name -->
+                <div class="form-group">
+                    <label class="form-label" for="dest-name">Destination Name</label>
+                    <input type="text" id="dest-name" class="form-input" placeholder="e.g., My YouTube Channel">
+                    <div class="form-hint">A friendly name to identify this destination</div>
+                </div>
+
+                <!-- RTMP URL -->
+                <div class="form-group">
+                    <label class="form-label" for="dest-rtmp-url">RTMP URL</label>
+                    <input type="text" id="dest-rtmp-url" class="form-input"
+                        placeholder="rtmp://a.rtmp.youtube.com/live2/xxxx-xxxx-xxxx-xxxx">
+                    <div class="form-hint">Full RTMP URL including stream key</div>
+                </div>
+
+                <!-- Playback URL -->
+                <div class="form-group">
+                    <label class="form-label" for="dest-playback-url">Playback URL (Optional)</label>
+                    <input type="text" id="dest-playback-url" class="form-input"
+                        placeholder="https://www.youtube.com/watch?v=xxxxx or https://youtu.be/xxxxx">
+                    <div class="form-hint">YouTube video URL for monitoring the published stream</div>
+                </div>
+
+                <!-- Bitrate -->
+                <div class="form-group">
+                    <label class="form-label" for="dest-bitrate">Video Bitrate</label>
+                    <input type="text" id="dest-bitrate" class="form-input" placeholder="6000k" value="6000k">
+                    <div class="form-hint">Recommended: 4000k-8000k for 1080p</div>
+                </div>
+
+                <!-- Audio Bitrate -->
+                <div class="form-group">
+                    <label class="form-label" for="dest-audio-bitrate">Audio Bitrate</label>
+                    <input type="text" id="dest-audio-bitrate" class="form-input" placeholder="128k" value="128k">
+                    <div class="form-hint">Recommended: 128k or 192k</div>
+                </div>
+
+                <!-- Preset -->
+                <div class="form-group">
+                    <label class="form-label" for="dest-preset">Encoding Preset</label>
+                    <select id="dest-preset" class="form-select">
+                        <option value="ultrafast">Ultrafast (lowest CPU)</option>
+                        <option value="superfast">Superfast</option>
+                        <option value="veryfast" selected>Veryfast (recommended)</option>
+                        <option value="faster">Faster</option>
+                        <option value="fast">Fast</option>
+                        <option value="medium">Medium (best quality)</option>
+                    </select>
+                    <div class="form-hint">Faster presets use less CPU but larger file sizes</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeDestinationModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveDestination()">Add Destination</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROFILE EDIT MODAL -->
+    <div class="modal-overlay" id="profile-edit-modal">
+        <div class="modal-content profile-edit-modal">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span style="font-size:1.3rem;">✏️</span> Edit Profile
+                </div>
+                <button class="modal-close" onclick="closeProfileEditModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <!-- Profile Info Display -->
+                <div class="profile-edit-info">
+                    <div class="profile-edit-name" id="edit-profile-name">Profile Name</div>
+                    <div class="profile-edit-platform" id="edit-profile-platform">Platform</div>
+                </div>
+
+                <!-- Edit Options -->
+                <div class="edit-option-cards">
+                    <div class="edit-option-card" onclick="showEditField('stream-key')">
+                        <div class="edit-option-icon">🔑</div>
+                        <div class="edit-option-content">
+                            <div class="edit-option-title">Stream Key</div>
+                            <div class="edit-option-desc">RTMP URL with stream key</div>
+                        </div>
+                        <div class="edit-option-arrow">→</div>
+                    </div>
+
+                    <div class="edit-option-card" onclick="showEditField('playback-url')">
+                        <div class="edit-option-icon">📺</div>
+                        <div class="edit-option-content">
+                            <div class="edit-option-title">Playback URL</div>
+                            <div class="edit-option-desc">Where viewers watch the stream</div>
+                        </div>
+                        <div class="edit-option-arrow">→</div>
+                    </div>
+                </div>
+
+                <!-- Edit Form (Hidden initially) -->
+                <div id="edit-form-container" class="edit-form-container" style="display:none;">
+                    <div class="form-group">
+                        <label class="form-label" id="edit-field-label">Field</label>
+                        <input type="text" id="edit-field-input" class="form-input profile-edit-input" placeholder="">
+                        <div class="form-hint" id="edit-field-hint">Hint text</div>
+                    </div>
+
+                    <div class="edit-form-actions">
+                        <button class="btn btn-secondary" onclick="hideEditField()">
+                            <span style="margin-right:0.5rem;">←</span> Back
+                        </button>
+                        <button class="btn btn-primary" onclick="saveProfileField()">
+                            <span style="margin-right:0.5rem;">✓</span> Save Changes
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeProfileEditModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+
+</html>

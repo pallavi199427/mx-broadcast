@@ -1,0 +1,15 @@
+[Unit]
+Description=MediaMTX WebRTC Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+StartLimitBurst=5
+StartLimitIntervalSec=60
+ExecStart=/bin/bash /opt/mx/src/start_mediamtx.sh
+Restart=always
+RestartSec=5
+User=__USER__
+
+[Install]
+WantedBy=multi-user.target

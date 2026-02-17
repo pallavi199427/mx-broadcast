@@ -1,0 +1,25 @@
+{
+  "profile_id": "youtube_high_fhd",
+  "name": "YouTube Main - High Quality - FHD",
+  "endpoint": {
+    "id": "youtube_main",
+    "name": "YouTube Main",
+    "platform": "youtube",
+    "rtmp_url": "rtmp://a.rtmp.youtube.com/live2/xff6-8cxv-k1w6-vqp2-55gs",
+    "playback_url": "https://youtube.com/live/SYShVQv1ubg?feature=share"
+  },
+  "quality": {
+    "id": "high",
+    "name": "High Quality",
+    "video_bitrate": "6800k",
+    "audio_bitrate": "192k",
+    "encoder_preset": "veryfast"
+  },
+  "resolution": {
+    "id": "fhd",
+    "name": "FHD",
+    "width": 1920,
+    "height": 1080
+  },
+  "created_at": "2026-02-06T08:03:00Z"
+}

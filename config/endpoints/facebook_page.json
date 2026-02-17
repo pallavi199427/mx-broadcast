@@ -1,0 +1,9 @@
+{
+    "id": "facebook_page",
+    "name": "Facebook Page",
+    "platform": "facebook",
+    "base_url": "rtmps://live-api-s.facebook.com:443/rtmp/",
+    "stream_key": "ENTER_YOUR_FACEBOOK_KEY_HERE",
+    "enabled": true,
+    "created_at": "2026-02-06T08:03:00Z"
+}

@@ -1,0 +1,6 @@
+bin/mediamtx
+bin/sentinel-probe
+*.pyc
+__pycache__/
+*.log
+*.db

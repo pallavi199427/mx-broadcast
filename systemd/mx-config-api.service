@@ -1,0 +1,24 @@
+[Unit]
+Description=MX Configuration API Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+StartLimitBurst=5
+StartLimitIntervalSec=60
+Type=simple
+User=__USER__
+WorkingDirectory=/opt/mx
+ExecStart=/usr/bin/python3 /opt/mx/src/config_api_server.py
+Restart=always
+RestartSec=10
+
+# Environment
+Environment="PYTHONUNBUFFERED=1"
+
+# Logging
+StandardOutput=append:/opt/mx/logs/config_api.log
+StandardError=append:/opt/mx/logs/config_api_error.log
+
+[Install]
+WantedBy=multi-user.target

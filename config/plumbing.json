@@ -1,0 +1,10 @@
+{
+    "multicast_ip": "239.20.0.10",
+    "multicast_port": 5000,
+    "mediamtx_rtsp_url": "rtsp://localhost:8554/stream",
+    "vaapi_device": "/dev/dri/renderD128",
+    "sentinel_probe_path": "/opt/mx/bin/sentinel-probe",
+    "log_base_dir": "/opt/mx/logs",
+    "status_base_dir": "/opt/mx/status",
+    "http_port": 8080
+}

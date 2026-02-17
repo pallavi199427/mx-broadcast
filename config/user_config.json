@@ -1,0 +1,30 @@
+{
+    "channel_1": {
+        "ingest": {
+            "target_width": 1920,
+            "target_height": 1080,
+            "quality_qp": 20
+        },
+        "uplink": {
+            "rtmp_url": "rtmp://a.rtmp.youtube.com/live2/xff6-8cxv-k1w6-vqp2-55gs",
+            "bitrate": "6000k",
+            "audio_bitrate": "128k",
+            "preset": "veryfast"
+        }
+    },
+    "broadcast": {
+        "destinations": [
+            {
+                "id": "youtube_1770277455",
+                "type": "youtube",
+                "name": "t1",
+                "enabled": true,
+                "rtmp_url": "rtmp://a.rtmp.youtube.com/live2/xff6-8cxv-k1w6-vqp2-55gs",
+                "bitrate": "9000k",
+                "audio_bitrate": "128k",
+                "preset": "veryfast",
+                "playback_url": "https://youtube.com/live/bIoOHF-UfX0"
+            }
+        ]
+    }
+}

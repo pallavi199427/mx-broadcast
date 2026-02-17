@@ -1,0 +1,15 @@
+[Unit]
+Description=MX YouTube Uplink (Profile-Based)
+After=mx-bridge.service
+Wants=mx-bridge.service
+
+[Service]
+StartLimitBurst=5
+StartLimitIntervalSec=60
+ExecStart=/usr/bin/python3 /opt/mx/src/multicast_to_rtmp.py /opt/mx
+Restart=always
+RestartSec=10
+User=__USER__
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=MX SDI to Multicast Ingest
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+StartLimitBurst=5
+StartLimitIntervalSec=60
+ExecStart=/usr/bin/python3 /opt/mx/src/sdi_to_multicast.py /opt/mx/config/plumbing.json /opt/mx/config/user_config.json
+Restart=always
+RestartSec=5
+User=__USER__
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=MX System & Pipeline Monitor
+After=mx-uplink.service
+
+[Service]
+StartLimitBurst=5
+StartLimitIntervalSec=60
+ExecStart=/usr/bin/python3 /opt/mx/src/mx_monitor.py
+Restart=always
+RestartSec=5
+User=__USER__
+
+[Install]
+WantedBy=multi-user.target
