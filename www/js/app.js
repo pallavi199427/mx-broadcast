@@ -129,67 +129,65 @@ function selectProfile(profileId) {
 }
 
 function renderSetup(cfg) {
-    // 1. Resolutions
+    // 1. Resolutions (legacy — element may not exist)
     const resContainer = document.getElementById('group-resolution');
-    resContainer.innerHTML = '';
-    const resolutions = cfg.broadcast?.resolutions || { "FHD": "1920x1080" }; // Default fallbacks
+    if (resContainer) {
+        resContainer.innerHTML = '';
+        const resolutions = cfg.broadcast?.resolutions || { "FHD": "1920x1080" };
+        const resKeys = Object.keys(resolutions);
+        resKeys.forEach(res => {
+            const el = document.createElement('div');
+            el.className = `pill ${res === STATE.selectedRes ? 'selected' : ''}`;
+            el.innerText = res;
+            el.onclick = () => selectResolution(res);
+            resContainer.appendChild(el);
+        });
+        if (!STATE.selectedRes && resKeys.length > 0) selectResolution("FHD");
+    }
 
-    // Config model might separate available lists from 'broadcast.resolution' current selection
-    // For now assuming hardcoded lists in config, or we default them here.
-    const resKeys = Object.keys(resolutions);
-
-    resKeys.forEach(res => {
-        const el = document.createElement('div');
-        el.className = `pill ${res === STATE.selectedRes ? 'selected' : ''}`;
-        el.innerText = res;
-        el.onclick = () => selectResolution(res);
-        resContainer.appendChild(el);
-    });
-    // Default selection if null
-    if (!STATE.selectedRes && resKeys.length > 0) selectResolution("FHD");
-
-    // 2. Qualities
+    // 2. Qualities (legacy — element may not exist)
     const qualContainer = document.getElementById('group-quality');
-    qualContainer.innerHTML = '';
-    const presets = cfg.presets || {};
-    Object.keys(presets).forEach(key => {
-        const p = presets[key];
-        const el = document.createElement('div');
-        el.className = `pill ${key === STATE.selectedQuality ? 'selected' : ''}`;
-        // Display format: "High 6M"
-        const bitrateSimple = (parseInt(p.bitrate) / 1000) + 'M';
-        el.innerText = `${key.charAt(0).toUpperCase() + key.slice(1)} ${bitrateSimple}`;
-        el.onclick = () => selectQuality(key);
-        qualContainer.appendChild(el);
-    });
-    if (!STATE.selectedQuality && Object.keys(presets).includes("medium")) selectQuality("medium");
+    if (qualContainer) {
+        qualContainer.innerHTML = '';
+        const presets = cfg.presets || {};
+        Object.keys(presets).forEach(key => {
+            const p = presets[key];
+            const el = document.createElement('div');
+            el.className = `pill ${key === STATE.selectedQuality ? 'selected' : ''}`;
+            const bitrateSimple = (parseInt(p.bitrate) / 1000) + 'M';
+            el.innerText = `${key.charAt(0).toUpperCase() + key.slice(1)} ${bitrateSimple}`;
+            el.onclick = () => selectQuality(key);
+            qualContainer.appendChild(el);
+        });
+        if (!STATE.selectedQuality && Object.keys(presets).includes("medium")) selectQuality("medium");
+    }
 
-    // 3. Destinations
+    // 3. Destinations (legacy — element may not exist)
     const destContainer = document.getElementById('dest-list');
-    destContainer.innerHTML = '';
-    const destinations = cfg.broadcast?.destinations || [];
-
-    destinations.forEach(dest => {
-        if (!dest.enabled) return;
-        const el = document.createElement('div');
-        el.className = `dest-card ${dest.id === STATE.selectedDestId ? 'selected' : ''}`;
-        el.innerHTML = `
-            <div class="dest-info" onclick="selectDestination('${dest.id}')">
-                <div class="radio-circle"></div> 
-                <div class="dest-text">
-                    <span style="display:block; font-weight:bold">${dest.type === 'youtube' ? 'YouTube' : dest.type === 'twitch' ? 'Twitch' : dest.type === 'facebook' ? 'Facebook' : 'Custom'}</span>
-                    <span style="font-size:0.8rem; color:#888;">${dest.name}</span>
+    if (destContainer) {
+        destContainer.innerHTML = '';
+        const destinations = cfg.broadcast?.destinations || [];
+        destinations.forEach(dest => {
+            if (!dest.enabled) return;
+            const el = document.createElement('div');
+            el.className = `dest-card ${dest.id === STATE.selectedDestId ? 'selected' : ''}`;
+            el.innerHTML = `
+                <div class="dest-info" onclick="selectDestination('${dest.id}')">
+                    <div class="radio-circle"></div>
+                    <div class="dest-text">
+                        <span style="display:block; font-weight:bold">${dest.type === 'youtube' ? 'YouTube' : dest.type === 'twitch' ? 'Twitch' : dest.type === 'facebook' ? 'Facebook' : 'Custom'}</span>
+                        <span style="font-size:0.8rem; color:#888;">${dest.name}</span>
+                    </div>
                 </div>
-            </div>
-            <div class="dest-actions">
-                <button class="dest-action-btn edit-btn" onclick="event.stopPropagation(); editDestination('${dest.id}')" title="Edit">✏️</button>
-                <button class="dest-action-btn delete-btn" onclick="event.stopPropagation(); deleteDestination('${dest.id}', '${dest.name}')" title="Delete">🗑️</button>
-            </div>
-        `;
-        destContainer.appendChild(el);
-    });
-    // Default first
-    if (!STATE.selectedDestId && destinations.length > 0) selectDestination(destinations[0].id);
+                <div class="dest-actions">
+                    <button class="dest-action-btn edit-btn" onclick="event.stopPropagation(); editDestination('${dest.id}')" title="Edit">✏️</button>
+                    <button class="dest-action-btn delete-btn" onclick="event.stopPropagation(); deleteDestination('${dest.id}', '${dest.name}')" title="Delete">🗑️</button>
+                </div>
+            `;
+            destContainer.appendChild(el);
+        });
+        if (!STATE.selectedDestId && destinations.length > 0) selectDestination(destinations[0].id);
+    }
 }
 
 // --- SELECTION HANDLERS ---
@@ -672,7 +670,7 @@ async function startWebRTC() {
 
     try {
         peerConnection = new RTCPeerConnection({
-            iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+            iceServers: []
         });
 
         let trackSetupDone = false;
@@ -758,29 +756,12 @@ async function startWebRTC() {
         };
 
         peerConnection.onconnectionstatechange = () => {
-            if (peerConnection.connectionState === 'failed' || peerConnection.connectionState === 'disconnected') {
-                logEvent("Connection " + peerConnection.connectionState + " - reconnecting");
+            const state = peerConnection.connectionState;
+            if (state === 'failed') {
+                logEvent("Connection failed - reconnecting");
                 overlay.innerText = "Signal Lost - Reconnecting...";
                 overlay.style.background = "rgba(255, 0, 0, 0.2)";
                 scheduleReconnect(2000);
-            }
-        };
-
-        peerConnection.oniceconnectionstatechange = () => {
-            const state = peerConnection.iceConnectionState;
-            if (state === 'failed') {
-                logEvent("ICE failed - reconnecting");
-                overlay.innerText = "ICE Failed - Reconnecting...";
-                overlay.style.background = "rgba(255, 0, 0, 0.2)";
-                scheduleReconnect(2000);
-            } else if (state === 'disconnected') {
-                logEvent("ICE disconnected - waiting before reconnect");
-                setTimeout(() => {
-                    if (peerConnection && peerConnection.iceConnectionState === 'disconnected') {
-                        logEvent("ICE still disconnected - reconnecting");
-                        scheduleReconnect(0);
-                    }
-                }, 5000);
             }
         };
 
@@ -821,13 +802,9 @@ async function startWebRTC() {
         }
 
         const answer = await res.text();
-        // Strip loopback candidates from the SDP — mediamtx includes 127.0.0.1
-        // candidates which cause ICE to fail when the browser is on a remote machine.
-        const filteredAnswer = answer
-            .split('\n')
-            .filter(line => !(line.startsWith('a=candidate:') && line.includes('127.')))
-            .join('\n');
-        await peerConnection.setRemoteDescription({ type: 'answer', sdp: filteredAnswer });
+        // Keep all candidates including loopback — browser and mediamtx
+        // are on the same machine so 127.0.0.1 is the ideal candidate.
+        await peerConnection.setRemoteDescription({ type: 'answer', sdp: answer });
 
     } catch (e) {
         console.warn("WebRTC connection failed:", e.message);
